@@ -4,40 +4,505 @@ schema: sg_llm_spend
 table_name: anthropic_spend_daily
 
 dimensions:
-  usage_date: {}
-  actor_type: {}
-  actor_label: {}
-  person_email: {}
-  person_name: {}
-  owner_source: {}
-  api_key_name: {}
-  api_key_status: {}
-  service_account_name: {}
-  model: {}
-  model_family: {}
-  product: {}
-  workspace_name: {}
-  workspace_archived: {}
-  service_tier: {}
-  cost_type: {}
-  token_type: {}
-  cost_category: {}
-  is_input_tokens: {}
-  cost_usd: {}
-  list_cost_usd: {}
-  discount_usd: {}
-  tokens: {}
-  web_search_requests: {}
-  requests: {}
-  data_refreshed_at: {}
-  built_at: {}
+  # ── Key ────────────────────────────────────────────────────────────────────
+  pk:
+    sql: |
+      CONCAT(CAST(usage_date AS STRING), '|', IFNULL(actor_id, ''), '|', IFNULL(model, ''), '|',
+             IFNULL(product, ''), '|', IFNULL(workspace_id, ''), '|', IFNULL(service_tier, ''), '|',
+             IFNULL(cost_type, ''), '|', IFNULL(token_type, ''))
+    hidden: true
+    primary_key: true
+
+  # ── Date ───────────────────────────────────────────────────────────────────
+  usage_date:
+    sql: usage_date
+    label: Usage Date
+    description: UTC day of usage
+
+  # ── Person / actor ─────────────────────────────────────────────────────────
+  person_email:
+    sql: person_email
+    label: Person Email
+    description: |
+      The human accountable for the spend: the user, or the API key's principal (else its creator). NULL for service accounts.
+    group_label: Person
+
+  person_name:
+    sql: person_name
+    label: Person Name
+    group_label: Person
+
+  person:
+    sql: COALESCE(person_email, actor_label)
+    label: Person (or Actor)
+    description: Person email where known, otherwise the actor label (service
+      accounts, unowned keys). Never NULL.
+    group_label: Person
+
+  actor_type:
+    sql: actor_type
+    label: Actor Type (raw)
+    group_label: Actor
+    hidden: true
+
+  actor_type_label:
+    sql: |
+      CASE actor_type
+        WHEN 'user_actor' THEN 'User'
+        WHEN 'api_actor' THEN 'API Key'
+        WHEN 'service_account_actor' THEN 'Service Account'
+        ELSE COALESCE(actor_type, 'Unknown')
+      END
+    label: Actor Type
+    description: User (Console login, e.g. Claude Code), API Key, or Service Account
+    group_label: Actor
 
   actor_id:
+    sql: actor_id
+    label: Actor ID
     format: ID
+    group_label: Actor
+
+  actor_label:
+    sql: actor_label
+    label: Actor
+    description: User email, 'key name (owner)', or service account name
+    group_label: Actor
+
+  owner_source:
+    sql: owner_source
+    label: Owner Source
+    description: How Person Email was resolved (user, key_principal, key_creator, ...)
+    group_label: Actor
+
+  api_key_name:
+    sql: api_key_name
+    label: API Key Name
+    group_label: Actor
+
+  api_key_status:
+    sql: api_key_status
+    label: API Key Status
+    group_label: Actor
+
+  service_account_name:
+    sql: service_account_name
+    label: Service Account
+    group_label: Actor
+
+  is_attributed_to_person:
+    sql: person_email IS NOT NULL
+    label: Attributed to a Person
+    group_label: Actor
+
+  # ── Model ──────────────────────────────────────────────────────────────────
+  model:
+    sql: model
+    label: Model
+    group_label: Model
+
+  model_family:
+    sql: INITCAP(model_family)
+    label: Model Family
+    description: Opus, Sonnet, Haiku, Fable or Other
+    group_label: Model
+
+  # ── Product / workspace ────────────────────────────────────────────────────
+  product:
+    sql: product
+    label: Product (raw)
+    group_label: Product & Workspace
+    hidden: true
+
+  product_label:
+    sql: |
+      CASE product
+        WHEN 'claude_code' THEN 'Claude Code'
+        WHEN 'messages_api' THEN 'Messages API'
+        WHEN 'managed_agents_api' THEN 'Managed Agents'
+        WHEN 'claude_console' THEN 'Console'
+        ELSE COALESCE(product, 'Unknown')
+      END
+    label: Product
+    group_label: Product & Workspace
 
   workspace_id:
+    sql: workspace_id
+    label: Workspace ID
     format: ID
+    group_label: Product & Workspace
+
+  workspace_name:
+    sql: workspace_name
+    label: Workspace
+    description: "'Default' when the spend is in the org's default workspace"
+    group_label: Product & Workspace
+
+  workspace_archived:
+    sql: workspace_archived
+    label: Workspace Archived
+    group_label: Product & Workspace
+
+  service_tier:
+    sql: service_tier
+    label: Service Tier
+    group_label: Product & Workspace
+
+  # ── Cost type ──────────────────────────────────────────────────────────────
+  cost_type:
+    sql: cost_type
+    label: Cost Type
+    description: tokens, web_search, code_execution, session_usage. Filter to
+      'tokens' to match the Console chart.
+    group_label: Cost Type
+
+  token_type:
+    sql: token_type
+    label: Token Type (raw)
+    group_label: Cost Type
+    hidden: true
+
+  cost_category:
+    sql: cost_category
+    label: Cost Category (raw)
+    group_label: Cost Type
+    hidden: true
+
+  cost_category_label:
+    sql: |
+      CASE cost_category
+        WHEN 'input' THEN 'Input (uncached)'
+        WHEN 'cache_write_5m' THEN 'Cache Write (5m)'
+        WHEN 'cache_write_1h' THEN 'Cache Write (1h)'
+        WHEN 'cache_read' THEN 'Cache Read'
+        WHEN 'output' THEN 'Output'
+        WHEN 'web_search' THEN 'Web Search'
+        WHEN 'code_execution' THEN 'Code Execution'
+        WHEN 'session_runtime' THEN 'Session Runtime'
+        ELSE cost_category
+      END
+    label: Cost Category
+    description: Input, cache write 5m/1h, cache read, output, web search, code
+      execution, session runtime
+    group_label: Cost Type
+
+  is_input_tokens:
+    sql: is_input_tokens
+    label: Is Input Tokens
+    description: TRUE for uncached input, cache writes and cache reads
+    group_label: Cost Type
+
+  # ── Raw numeric columns (use the measures instead) ─────────────────────────
+  cost_usd:
+    sql: cost_usd
+    hidden: true
+
+  list_cost_usd:
+    sql: list_cost_usd
+    hidden: true
+
+  discount_usd:
+    sql: discount_usd
+    hidden: true
+
+  tokens:
+    sql: tokens
+    hidden: true
+
+  web_search_requests:
+    sql: web_search_requests
+    hidden: true
+
+  requests:
+    sql: requests
+    hidden: true
+
+  # ── Freshness ──────────────────────────────────────────────────────────────
+  data_refreshed_at:
+    sql: data_refreshed_at
+    label: Data Refreshed At
+    group_label: Freshness
+
+  built_at:
+    sql: built_at
+    label: Table Built At
+    group_label: Freshness
 
 measures:
+  # ── Cost ───────────────────────────────────────────────────────────────────
+  total_cost:
+    sql: ${cost_usd}
+    label: Total Cost
+    group_label: Cost
+    format: $#,##0.00
+    description: All cost (tokens, web search, code execution, session runtime).
+      After discounts, before credits.
+    drill_fields:
+      [
+        usage_date,
+        person,
+        model,
+        product_label,
+        cost_category_label,
+        total_cost,
+        total_tokens
+      ]
+    aggregate_type: sum
+
+  token_cost:
+    sql: ${cost_usd}
+    label: Token Cost
+    group_label: Cost
+    format: $#,##0.00
+    description: Token cost only. Matches the Claude Console daily cost chart.
+    aggregate_type: sum
+    filters:
+      cost_type:
+        is: tokens
+
+  non_token_cost:
+    sql: ${cost_usd}
+    label: Non-Token Cost
+    group_label: Cost
+    format: $#,##0.00
+    description: Web search, code execution and Managed Agents session runtime
+    aggregate_type: sum
+    filters:
+      cost_type:
+        not: tokens
+
+  input_cost:
+    sql: ${cost_usd}
+    label: Input Cost (uncached)
+    group_label: Cost by Category
+    format: $#,##0.00
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: input
+
+  cache_write_cost:
+    sql: ${cost_usd}
+    label: Cache Write Cost
+    group_label: Cost by Category
+    format: $#,##0.00
+    description: 5-minute and 1-hour cache writes
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: [ cache_write_5m, cache_write_1h ]
+
+  cache_read_cost:
+    sql: ${cost_usd}
+    label: Cache Read Cost
+    group_label: Cost by Category
+    format: $#,##0.00
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: cache_read
+
+  output_cost:
+    sql: ${cost_usd}
+    label: Output Cost
+    group_label: Cost by Category
+    format: $#,##0.00
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: output
+
+  web_search_cost:
+    sql: ${cost_usd}
+    label: Web Search Cost
+    group_label: Cost by Category
+    format: $#,##0.00
+    aggregate_type: sum
+    filters:
+      cost_type:
+        is: web_search
+
+  session_runtime_cost:
+    sql: ${cost_usd}
+    label: Session Runtime Cost
+    group_label: Cost by Category
+    format: $#,##0.00
+    description: Managed Agents session runtime
+    aggregate_type: sum
+    filters:
+      cost_type:
+        is: session_usage
+
+  list_cost:
+    sql: ${list_cost_usd}
+    label: List Cost
+    group_label: Cost
+    format: $#,##0.00
+    description: Cost at list price, before discounts
+    aggregate_type: sum
+
+  discount:
+    sql: ${discount_usd}
+    label: Discount
+    group_label: Cost
+    format: $#,##0.00
+    description: List cost minus cost
+    aggregate_type: sum
+
+  # ── Tokens ─────────────────────────────────────────────────────────────────
+  total_tokens:
+    sql: ${tokens}
+    label: Total Tokens
+    group_label: Tokens
+    format: "#,##0"
+    description: Uncached input + cache writes + cache reads + output
+    aggregate_type: sum
+
+  input_tokens:
+    sql: ${tokens}
+    label: Input Tokens (uncached)
+    group_label: Tokens
+    format: "#,##0"
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: input
+
+  cache_write_tokens:
+    sql: ${tokens}
+    label: Cache Write Tokens
+    group_label: Tokens
+    format: "#,##0"
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: [ cache_write_5m, cache_write_1h ]
+
+  cache_read_tokens:
+    sql: ${tokens}
+    label: Cache Read Tokens
+    group_label: Tokens
+    format: "#,##0"
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: cache_read
+
+  output_tokens:
+    sql: ${tokens}
+    label: Output Tokens
+    group_label: Tokens
+    format: "#,##0"
+    aggregate_type: sum
+    filters:
+      cost_category:
+        is: output
+
+  total_input_tokens:
+    sql: ${tokens}
+    label: Total Input Tokens
+    group_label: Tokens
+    format: "#,##0"
+    description: Uncached input + cache writes + cache reads
+    aggregate_type: sum
+    filters:
+      is_input_tokens:
+        is: true
+
+  # ── Requests ───────────────────────────────────────────────────────────────
+  total_requests:
+    sql: ${requests}
+    label: Requests
+    group_label: Requests
+    format: "#,##0"
+    description: |
+      API requests. Stored once per grain on the output-token row, so it is correct unless you filter by Cost Type / Cost Category (then only the Output category shows requests).
+    aggregate_type: sum
+
+  total_web_searches:
+    sql: ${web_search_requests}
+    label: Web Searches
+    group_label: Requests
+    format: "#,##0"
+    aggregate_type: sum
+
+  # ── Counts ─────────────────────────────────────────────────────────────────
+  active_people:
+    sql: ${person_email}
+    label: Active People
+    group_label: Counts
+    format: "#,##0"
+    description: Distinct people with any usage (users plus API key owners; excludes
+      service accounts)
+    aggregate_type: count_distinct
+
+  active_actors:
+    sql: ${actor_id}
+    label: Active Actors
+    group_label: Counts
+    format: "#,##0"
+    description: Distinct users, API keys and service accounts with any usage
+    aggregate_type: count_distinct
+
+  active_days:
+    sql: ${usage_date}
+    label: Active Days
+    group_label: Counts
+    format: "#,##0"
+    aggregate_type: count_distinct
+
   count:
+    hidden: true
     aggregate_type: count
+
+  # ── Ratios (computed from the sums, so they stay correct at any grouping) ──
+  cost_per_million_tokens:
+    sql: SAFE_DIVIDE(${token_cost}, ${total_tokens}) * 1000000
+    label: Cost per 1M Tokens
+    group_label: Ratios
+    format: $#,##0.00
+    description: Token cost / total tokens x 1M (blended across input, cache and output)
+
+  cost_per_million_output_tokens:
+    sql: SAFE_DIVIDE(${output_cost}, ${output_tokens}) * 1000000
+    label: Cost per 1M Output Tokens
+    group_label: Ratios
+    format: $#,##0.00
+
+  cache_hit_rate:
+    sql: SAFE_DIVIDE(${cache_read_tokens}, ${total_input_tokens})
+    label: Cache Hit Rate
+    group_label: Ratios
+    format: percent_1
+    description: Share of input tokens served from cache
+
+  output_token_share:
+    sql: SAFE_DIVIDE(${output_tokens}, ${total_tokens})
+    label: Output Token Share
+    group_label: Ratios
+    format: percent_1
+
+  cost_per_request:
+    sql: SAFE_DIVIDE(${total_cost}, ${total_requests})
+    label: Cost per Request
+    group_label: Ratios
+    format: $#,##0.0000
+    description: Only meaningful without a Cost Type / Cost Category filter
+
+  cost_per_person:
+    sql: SAFE_DIVIDE(${total_cost}, ${active_people})
+    label: Cost per Active Person
+    group_label: Ratios
+    format: $#,##0.00
+
+  cost_per_active_day:
+    sql: SAFE_DIVIDE(${total_cost}, ${active_days})
+    label: Avg Cost per Active Day
+    group_label: Ratios
+    format: $#,##0.00
+
+  discount_rate:
+    sql: SAFE_DIVIDE(${discount}, ${list_cost})
+    label: Discount Rate
+    group_label: Ratios
+    format: percent_1
