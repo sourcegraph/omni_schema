@@ -33,9 +33,9 @@ dimensions:
     group_label: Person
 
   person:
-    sql: COALESCE(person_email, actor_label)
+    sql: COALESCE(person_name, actor_label)
     label: Person (or Actor)
-    description: Person email where known, otherwise the actor label (service
+    description: Person name where known, otherwise the actor label (service
       accounts, unowned keys). Never NULL.
     group_label: Person
 
