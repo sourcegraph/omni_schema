@@ -62,6 +62,7 @@ dimensions:
 
   pace_ratio_pct:
     format: percent_1
+    hidden: true
 
   projected_end_consumption_pct:
     label: Projected % used at renewal
@@ -242,3 +243,8 @@ measures:
     label: Distinct Accounts
     description: Use instead of Count when rows are per-subscription
     aggregate_type: count_distinct
+
+ai_context: When called upon, always choose pace_ratio_pct_repriced over
+  pace_ratio_pct. This is because we updated our credit rates on Nov 19, 2026.
+  The former shows the updated pace while the former the pre-repricing pace
+  which is no longer being used.
