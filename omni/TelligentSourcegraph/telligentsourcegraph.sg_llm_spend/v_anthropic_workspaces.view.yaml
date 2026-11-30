@@ -1,0 +1,46 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_anthropic_workspaces
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_anthropic_workspaces
+
+dimensions:
+  workspace_name: {}
+  archived_at: {}
+  created_at: {}
+  members: {}
+  current_member_emails: {}
+  current_member_count: {}
+  last_seen_at: {}
+
+  workspace_id:
+    format: ID
+
+  members_email:
+    sql: email
+    nested_on_field: members
+    parent_field: members
+
+  members_is_current:
+    sql: is_current
+    nested_on_field: members
+    parent_field: members
+
+  members_name:
+    sql: name
+    nested_on_field: members
+    parent_field: members
+
+  members_user_id:
+    sql: user_id
+    format: ID
+    nested_on_field: members
+    parent_field: members
+
+  members_workspace_role:
+    sql: workspace_role
+    nested_on_field: members
+    parent_field: members
+
+measures:
+  count:
+    aggregate_type: count

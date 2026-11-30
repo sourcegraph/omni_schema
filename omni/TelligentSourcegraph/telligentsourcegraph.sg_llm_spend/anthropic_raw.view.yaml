@@ -1,0 +1,29 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__anthropic_raw
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: anthropic_raw
+
+dimensions:
+  bucket_start: {}
+  bucket_end: {}
+  data_refreshed_at: {}
+  ingested_at: {}
+
+  endpoint:
+    description: cost | usage
+
+  pull:
+    description: Which grouping produced this row. Filter to ONE before summing.
+
+  group_by:
+    description: Dimensions requested, comma-separated
+
+  usage_date:
+    description: UTC day of the bucket
+
+  row:
+    description: The API row exactly as returned
+
+measures:
+  count:
+    aggregate_type: count

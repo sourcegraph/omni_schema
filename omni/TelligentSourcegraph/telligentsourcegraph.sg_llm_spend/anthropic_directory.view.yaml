@@ -1,0 +1,24 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__anthropic_directory
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: anthropic_directory
+
+dimensions:
+  first_seen_at: {}
+
+  object_type:
+    description: user | api_key | service_account
+
+  id:
+    format: ID
+    primary_key: true
+
+  row:
+    description: The Admin API object exactly as returned (latest seen)
+
+  last_seen_at:
+    description: Last run that saw it; older = deleted/archived since
+
+measures:
+  count:
+    aggregate_type: count

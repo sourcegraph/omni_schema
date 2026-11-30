@@ -1,0 +1,43 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__anthropic_spend_daily
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: anthropic_spend_daily
+
+dimensions:
+  usage_date: {}
+  actor_type: {}
+  actor_label: {}
+  person_email: {}
+  person_name: {}
+  owner_source: {}
+  api_key_name: {}
+  api_key_status: {}
+  service_account_name: {}
+  model: {}
+  model_family: {}
+  product: {}
+  workspace_name: {}
+  workspace_archived: {}
+  service_tier: {}
+  cost_type: {}
+  token_type: {}
+  cost_category: {}
+  is_input_tokens: {}
+  cost_usd: {}
+  list_cost_usd: {}
+  discount_usd: {}
+  tokens: {}
+  web_search_requests: {}
+  requests: {}
+  data_refreshed_at: {}
+  built_at: {}
+
+  actor_id:
+    format: ID
+
+  workspace_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

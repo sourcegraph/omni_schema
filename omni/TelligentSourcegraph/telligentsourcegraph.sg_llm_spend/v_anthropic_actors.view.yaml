@@ -1,0 +1,22 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_anthropic_actors
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_anthropic_actors
+
+dimensions:
+  actor_type: {}
+  actor_label: {}
+  owner_email: {}
+  owner_name: {}
+  owner_source: {}
+  key_name: {}
+  key_status: {}
+  service_account_name: {}
+  last_seen_at: {}
+
+  actor_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

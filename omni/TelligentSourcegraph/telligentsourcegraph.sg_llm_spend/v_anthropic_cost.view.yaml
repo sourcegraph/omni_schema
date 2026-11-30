@@ -1,0 +1,69 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_anthropic_cost
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_anthropic_cost
+
+dimensions:
+  usage_date: {}
+  pull: {}
+  group_by: {}
+  actor_type: {}
+  actor_email: {}
+  actor_name: {}
+  actor_deleted: {}
+  model: {}
+  product: {}
+  service_tier: {}
+  context_window: {}
+  inference_geo: {}
+  speed: {}
+  claude_tag_category: {}
+  cost_type: {}
+  token_type: {}
+  cost_usd: {}
+  list_cost_usd: {}
+  currency: {}
+  requests: {}
+  data_refreshed_at: {}
+  ingested_at: {}
+  raw_row: {}
+
+  actor_id:
+    format: ID
+
+  workspace_id:
+    format: ID
+
+  api_key_id:
+    format: ID
+
+  agent_id:
+    format: ID
+
+  deployment_id:
+    format: ID
+
+  environment_id:
+    format: ID
+
+  session_id:
+    format: ID
+
+  user_profile_id:
+    format: ID
+
+  rbac_group_id:
+    format: ID
+
+  organization_id:
+    format: ID
+
+  slack_channel_id:
+    format: ID
+
+  claude_tag_user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count
