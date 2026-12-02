@@ -1,0 +1,32 @@
+# Reference this view as telligentsourcegraph_credits_analytics__bucket_overage_alerts
+catalog: telligentsourcegraph
+schema: credits_analytics
+table_name: bucket_overage_alerts
+
+dimensions:
+  threshold_pct: {}
+  alert_triggered_at: {}
+  percent_consumed: {}
+  subscription_name: {}
+  bucket_name: {}
+  ep_link: {}
+  omni_link: {}
+  credits_allocated: {}
+  credits_consumed: {}
+  userid: {}
+  username: {}
+  account_owner: {}
+  technical_advisor: {}
+
+  alert_id:
+    format: ID
+
+  bucket_id:
+    format: ID
+
+  subscription_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

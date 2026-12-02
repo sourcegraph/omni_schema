@@ -1,0 +1,92 @@
+# Reference this view as telligentsourcegraph_telemetry_staging__event_catalog_daily
+description: Daily per-event telemetry statistics (one row per day, feature, and
+  action) that telemetry_analytics.event_catalog rolls up. Late-arriving events
+  are picked up by reprocessing the last three days on every run.
+
+catalog: telligentsourcegraph
+schema: telemetry_staging
+table_name: event_catalog_daily
+
+dimensions:
+  activity_date:
+    description: UTC date of the events.
+
+  feature:
+    description: Telemetry feature.
+
+  action:
+    description: Telemetry action.
+
+  event_count:
+    description: Events recorded that day.
+
+  user_sketch:
+    description: HLL_COUNT sketch of uniqueUserId; merge with HLL_COUNT.MERGE for
+      distinct users over several days.
+
+  instance_sketch:
+    description: HLL_COUNT sketch of externalUrl; merge with HLL_COUNT.MERGE for
+      distinct instances over several days.
+
+  teammate_event_count:
+    description: Events from Sourcegraph teammates (userMetadata.isSourcegraphTeammate).
+
+  service_account_event_count:
+    description: Events from service accounts (userMetadata.serviceAccount).
+
+  internal_event_count:
+    description: Events from internal or test instances (localhost,
+      sourcegraph.test, sgdev.org, sgdev.dev, sourcegraph.sourcegraph.com).
+
+  billing_event_count:
+    description: Events with dauLookup.billingEvent = TRUE.
+
+  core_event_count:
+    description: Events with dauLookup.coreEvent = TRUE.
+
+  products:
+    description: Distinct dauLookup.product values.
+
+  clients:
+    description: Events per client.name (unknown when missing).
+
+  clients_events:
+    sql: events
+    nested_on_field: clients
+    parent_field: clients
+
+  clients_name:
+    sql: name
+    nested_on_field: clients
+    parent_field: clients
+
+  metadata_keys:
+    description: Events carrying each top-level parameters.metadata key.
+
+  metadata_keys_events:
+    sql: events
+    nested_on_field: metadata_keys
+    parent_field: metadata_keys
+
+  metadata_keys_key:
+    sql: key
+    nested_on_field: metadata_keys
+    parent_field: metadata_keys
+
+  private_metadata_keys:
+    description: Events carrying each top-level parameters.privateMetadata key. Key
+      names only; values are never read.
+
+  private_metadata_keys_events:
+    sql: events
+    nested_on_field: private_metadata_keys
+    parent_field: private_metadata_keys
+
+  private_metadata_keys_key:
+    sql: key
+    nested_on_field: private_metadata_keys
+    parent_field: private_metadata_keys
+
+measures:
+  count:
+    aggregate_type: count
