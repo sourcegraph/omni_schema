@@ -31,11 +31,13 @@ dimensions:
   # ── Pricing metric ─────────────────────────────────────────────
   pricing_metric_raw:
     sql: pricing_metric
-    hidden: true
+    ##hidden: true
 
   pricing_metric:
     sql: |-
       CASE
+        WHEN account_name IN ("Booking.com","The MathWorks, Inc","Morgan Stanley","Roblox Corporation", "Netflix", "Stripe", "Uber", "Pinterest","Linkedin", "Indeed","Smartsheet", "Agoda Company Pte. Ltd.")
+        THEN "ELA"
         WHEN pricing_metric LIKE '%Monthly Active User%' THEN 'Monthly Active User'
         WHEN pricing_metric LIKE '%Total User Account%'  THEN 'Total User Account'
         ELSE pricing_metric
