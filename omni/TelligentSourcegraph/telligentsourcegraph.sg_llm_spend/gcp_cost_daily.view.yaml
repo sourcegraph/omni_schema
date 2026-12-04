@@ -1,4 +1,5 @@
 # Reference this view as telligentsourcegraph_sg_llm_spend__gcp_cost_daily
+label: GCP Cost Daily
 description: GCP cost per day x project x service x model for billing account
   01312C-9739C0-A4712C. service_mapping (LLM Fees / Software / GCP Fees) is
   rule-based and replaces the manual Service Mapping sheet. Day = usage date in
@@ -12,45 +13,133 @@ schema: sg_llm_spend
 table_name: gcp_cost_daily
 
 dimensions:
-  project_name: {}
-
   usage_date:
+    label: Usage Date
     description: Usage date in America/Los_Angeles
+    timeframes: [ date, week, month, quarter, year ]
 
   service_mapping:
+    label: Service Mapping
     description: LLM Fees (Anthropic/xAI Marketplace + Vertex AI + Gemini API),
       Software (other non-Google Marketplace sellers), GCP Fees (everything
       else)
 
   provider:
+    label: Provider
     description: Anthropic, xAI, Google, Vertex Model Garden, or the Marketplace seller
 
+  project_name:
+    label: Project Name
+
   project_id:
+    label: Project ID
     format: ID
 
   service:
+    label: Service Description
     description: service.description. For Claude/Grok this is the model; for Vertex
       AI / Gemini API the model is parsed from the SKU
 
   service_id:
+    label: Service ID
     format: ID
 
   model:
+    label: Model
     description: LLM model (LLM Fees rows); for other categories, the service name
 
   is_adjustment:
+    label: Is Billing Adjustment
     description: One-off billing corrections (cost_type = 'adjustment'), e.g. the
       Anthropic 'Double Billing Refund' on 2026-02-01. Exclude for daily trends.
 
   gross_cost:
     description: Cost before credits, USD
+    hidden: true
 
   credits:
     description: Credits (spending-based discounts etc.), USD, negative
+    hidden: true
 
   net_cost:
     description: gross_cost + credits, USD
+    hidden: true
 
 measures:
   count:
+    label: Rows
     aggregate_type: count
+
+  total_net_cost:
+    sql: ${net_cost}
+    label: Net Cost
+    format: usdcurrency_2
+    description: Gross cost + credits; matches the GCP console "Cost ($)"
+    aggregate_type: sum
+
+  total_gross_cost:
+    sql: ${gross_cost}
+    label: Gross Cost
+    format: usdcurrency_2
+    description: Cost before credits
+    aggregate_type: sum
+
+  total_credits:
+    sql: ${credits}
+    label: Credits
+    format: usdcurrency_2
+    description: Spending-based discounts and other credits (negative)
+    aggregate_type: sum
+
+  net_cost_excl_adjustments:
+    sql: ${net_cost}
+    label: Net Cost (excl. Adjustments)
+    format: usdcurrency_2
+    description: Net cost without one-off billing corrections; use for trend charts
+    aggregate_type: sum
+    filters:
+      is_adjustment:
+        is: false
+
+  llm_net_cost:
+    sql: ${net_cost}
+    label: LLM Net Cost
+    format: usdcurrency_2
+    aggregate_type: sum
+    filters:
+      service_mapping:
+        is: LLM Fees
+
+  gcp_fees_net_cost:
+    sql: ${net_cost}
+    label: GCP Fees Net Cost
+    format: usdcurrency_2
+    aggregate_type: sum
+    filters:
+      service_mapping:
+        is: GCP Fees
+
+  software_net_cost:
+    sql: ${net_cost}
+    label: Software Net Cost
+    format: usdcurrency_2
+    aggregate_type: sum
+    filters:
+      service_mapping:
+        is: Software
+
+  credit_rate:
+    sql: -1 * ${total_credits} / NULLIF(${total_gross_cost}, 0)
+    label: Credit Rate
+    format: percent_1
+    description: Share of gross cost offset by credits
+
+  distinct_models:
+    sql: ${model}
+    label: Models
+    aggregate_type: count_distinct
+
+  distinct_projects:
+    sql: ${project_id}
+    label: Projects
+    aggregate_type: count_distinct
