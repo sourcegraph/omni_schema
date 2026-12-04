@@ -1,0 +1,56 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__gcp_cost_daily
+description: GCP cost per day x project x service x model for billing account
+  01312C-9739C0-A4712C. service_mapping (LLM Fees / Software / GCP Fees) is
+  rule-based and replaces the manual Service Mapping sheet. Day = usage date in
+  America/Los_Angeles (as in the GCP billing console); net_cost = cost + credits
+  (= the console's 'Cost ($)'). Each run rebuilds the last 45 days because
+  billing rows keep landing for past dates (month-close rows up to ~41 days
+  late).
+
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: gcp_cost_daily
+
+dimensions:
+  project_name: {}
+
+  usage_date:
+    description: Usage date in America/Los_Angeles
+
+  service_mapping:
+    description: LLM Fees (Anthropic/xAI Marketplace + Vertex AI + Gemini API),
+      Software (other non-Google Marketplace sellers), GCP Fees (everything
+      else)
+
+  provider:
+    description: Anthropic, xAI, Google, Vertex Model Garden, or the Marketplace seller
+
+  project_id:
+    format: ID
+
+  service:
+    description: service.description. For Claude/Grok this is the model; for Vertex
+      AI / Gemini API the model is parsed from the SKU
+
+  service_id:
+    format: ID
+
+  model:
+    description: LLM model (LLM Fees rows); for other categories, the service name
+
+  is_adjustment:
+    description: One-off billing corrections (cost_type = 'adjustment'), e.g. the
+      Anthropic 'Double Billing Refund' on 2026-02-01. Exclude for daily trends.
+
+  gross_cost:
+    description: Cost before credits, USD
+
+  credits:
+    description: Credits (spending-based discounts etc.), USD, negative
+
+  net_cost:
+    description: gross_cost + credits, USD
+
+measures:
+  count:
+    aggregate_type: count
