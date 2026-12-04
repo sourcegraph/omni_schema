@@ -1,7 +1,9 @@
 # Reference this view as telligentsourcegraph_credits__consumption_v2t_reconciliation
 description: QA reconciliation between credit consumption events (from Pub/Sub
   pipeline) and v2t metering telemetry events. Flags events present in one
-  source but not the other.
+  source but not the other. Hourly runs rebuild only the last 3 days of events,
+  since both sources land within about 90 minutes; older days keep their last
+  status. A full refresh rebuilds the last 90 days.
 
 catalog: telligentsourcegraph
 schema: credits
