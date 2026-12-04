@@ -1,0 +1,4 @@
+base_view: telligentsourcegraph_sg_llm_spend__gcp_cost_daily
+label: Vertex GCP Cost Daily
+
+joins: {}
