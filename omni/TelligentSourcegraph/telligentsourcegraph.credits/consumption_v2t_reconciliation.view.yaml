@@ -1,9 +1,15 @@
 # Reference this view as telligentsourcegraph_credits__consumption_v2t_reconciliation
-description: QA reconciliation between credit consumption events (from Pub/Sub
-  pipeline) and v2t metering telemetry events. Flags events present in one
-  source but not the other. Hourly runs rebuild only the last 3 days of events,
-  since both sources land within about 90 minutes; older days keep their last
-  status. A full refresh rebuilds the last 90 days.
+description: "QA reconciliation between every credit consumption event the
+  Pub/Sub pipeline received and v2t telemetry. Events match on metering:consume
+  meteringEventId; Deep Search events from instances too old to send
+  metering:consume match the legacy licensing:consumeDeepSearchQuota event on
+  instance and timestamp. match_status: matched, matched_legacy, pending
+  (younger than 3 hours, the other source may not have landed yet), not_in_v2t
+  (SKU 4, which instances never send to telemetry), consumption_only, v2t_only.
+  credit_type is 'unallocated' for pipeline events that consumption_events drops
+  because no credit bucket was valid at created_at. Hourly runs rebuild only the
+  last 3 days of events; older days keep their last status. A full refresh
+  rebuilds the last 90 days."
 
 catalog: telligentsourcegraph
 schema: credits

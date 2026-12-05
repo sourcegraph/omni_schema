@@ -1,0 +1,58 @@
+# Reference this view as telligentsourcegraph_telemetry_staging__event_metadata_values_daily
+description: Daily profile of the numeric values of each top-level
+  parameters.metadata key, per event (one row per day, feature, action, and
+  key), that telemetry_analytics.event_catalog rolls up into 30-day value stats.
+  Sketches merge across days. Late-arriving events are picked up by reprocessing
+  the last three days on every run; the first build covers 30 days.
+
+catalog: telligentsourcegraph
+schema: telemetry_staging
+table_name: event_metadata_values_daily
+
+dimensions:
+  activity_date:
+    description: UTC date of the events.
+
+  feature:
+    description: Telemetry feature.
+
+  action:
+    description: Telemetry action.
+
+  key:
+    description: Top-level parameters.metadata key.
+
+  value_count:
+    description: Events that day carrying the key with a numeric value.
+
+  min_value:
+    description: Smallest value that day.
+
+  max_value:
+    description: Largest value that day.
+
+  value_sketch:
+    description: KLL_QUANTILES sketch of the values (FLOAT64); merge with
+      KLL_QUANTILES.MERGE_FLOAT64 for quantiles over several days.
+
+  distinct_sketch:
+    description: HLL_COUNT sketch of the distinct values; merge with HLL_COUNT.MERGE
+      for distinct values over several days.
+
+  top_values:
+    description: The day's 20 most frequent values with their event counts
+      (APPROX_TOP_COUNT).
+
+  top_values_count:
+    sql: count
+    nested_on_field: top_values
+    parent_field: top_values
+
+  top_values_value:
+    sql: value
+    nested_on_field: top_values
+    parent_field: top_values
+
+measures:
+  count:
+    aggregate_type: count
