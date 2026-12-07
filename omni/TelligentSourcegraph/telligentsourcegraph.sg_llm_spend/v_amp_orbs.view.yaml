@@ -1,0 +1,19 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_orbs
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_orbs
+
+dimensions:
+  usage_date: {}
+  orb_size: {}
+  cpu_count: {}
+  memory_mb: {}
+  runtime_ms: {}
+  usage_usd: {}
+
+  user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

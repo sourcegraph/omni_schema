@@ -1,0 +1,24 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__amp_directory
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: amp_directory
+
+dimensions:
+  first_seen_at: {}
+
+  object_type:
+    description: member | group
+
+  id:
+    format: ID
+    primary_key: true
+
+  row:
+    description: The API object exactly as returned (latest seen)
+
+  last_seen_at:
+    description: Last run that saw it; older = removed since
+
+measures:
+  count:
+    aggregate_type: count

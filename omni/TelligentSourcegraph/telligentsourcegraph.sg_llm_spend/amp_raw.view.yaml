@@ -1,0 +1,37 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__amp_raw
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: amp_raw
+
+dimensions:
+  ingested_at: {}
+
+  endpoint:
+    description: daily_usage (API endpoint name)
+
+  pull:
+    description: "Always 'core': one pull per endpoint"
+
+  group_by:
+    description: "Grain of a row: user (one row per user per day)"
+
+  usage_date:
+    description: The day as Amp reports it (data[].date)
+
+  bucket_start:
+    description: "Always NULL: Amp reports dates, not buckets"
+
+  bucket_end:
+    description: "Always NULL: Amp reports dates, not buckets"
+
+  row:
+    description: "The data[].users[] entry exactly as returned: user, metrics,
+      models, modelProviders, orbs, tools"
+
+  data_refreshed_at:
+    description: "Always NULL: Amp doesn't report it. Kept so vendor raw tables
+      share a schema."
+
+measures:
+  count:
+    aggregate_type: count

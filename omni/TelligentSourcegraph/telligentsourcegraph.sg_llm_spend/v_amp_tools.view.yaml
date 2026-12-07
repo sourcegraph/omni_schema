@@ -1,0 +1,17 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_tools
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_tools
+
+dimensions:
+  usage_date: {}
+  tool: {}
+  calls: {}
+  usage_usd: {}
+
+  user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

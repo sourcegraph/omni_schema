@@ -1,0 +1,24 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__amp_spend_daily
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: amp_spend_daily
+
+dimensions:
+  usage_date: {}
+  email: {}
+  name: {}
+  amp_group: {}
+  cost_usd: {}
+  model_cost_usd: {}
+  orb_cost_usd: {}
+  tool_cost_usd: {}
+  requests: {}
+  input_tokens: {}
+  cache_read_tokens: {}
+  cache_write_tokens: {}
+  output_tokens: {}
+  total_tokens: {}
+
+measures:
+  count:
+    aggregate_type: count

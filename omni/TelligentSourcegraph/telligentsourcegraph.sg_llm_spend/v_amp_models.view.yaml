@@ -1,0 +1,23 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_models
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_models
+
+dimensions:
+  usage_date: {}
+  model: {}
+  requests: {}
+  input_tokens: {}
+  output_tokens: {}
+  cache_read_input_tokens: {}
+  cache_creation_input_tokens: {}
+  total_tokens: {}
+  usage_usd: {}
+  estimated_byok_list_price_usd: {}
+
+  user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

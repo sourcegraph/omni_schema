@@ -1,0 +1,23 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_users
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_users
+
+dimensions:
+  email: {}
+  name: {}
+  username: {}
+  role: {}
+  roles: {}
+  is_current_member: {}
+  group_names: {}
+  first_usage_date: {}
+  last_usage_date: {}
+  last_seen_at: {}
+
+  user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

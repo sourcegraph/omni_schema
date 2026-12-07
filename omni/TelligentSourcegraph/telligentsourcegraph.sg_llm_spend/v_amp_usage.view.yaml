@@ -1,0 +1,25 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_usage
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_usage
+
+dimensions:
+  usage_date: {}
+  email: {}
+  name: {}
+  usage_usd: {}
+  orb_usage_usd: {}
+  tool_usage_usd: {}
+  estimated_byok_list_price_usd: {}
+  lines_added: {}
+  lines_deleted: {}
+  lines_modified: {}
+  ingested_at: {}
+  raw_row: {}
+
+  user_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

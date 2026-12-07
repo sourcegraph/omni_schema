@@ -1,0 +1,22 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_amp_model_providers
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_amp_model_providers
+
+dimensions:
+  usage_date: {}
+  provider_name: {}
+  requests: {}
+  total_tokens: {}
+  usage_usd: {}
+  estimated_byok_list_price_usd: {}
+
+  user_id:
+    format: ID
+
+  provider_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count
