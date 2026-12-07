@@ -1,0 +1,47 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_openai_projects
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_openai_projects
+
+dimensions:
+  project_name: {}
+  status: {}
+  created_at: {}
+  archived_at: {}
+  members: {}
+  current_member_emails: {}
+  current_member_count: {}
+  last_seen_at: {}
+
+  project_id:
+    format: ID
+
+  members_email:
+    sql: email
+    nested_on_field: members
+    parent_field: members
+
+  members_is_current:
+    sql: is_current
+    nested_on_field: members
+    parent_field: members
+
+  members_name:
+    sql: name
+    nested_on_field: members
+    parent_field: members
+
+  members_project_role:
+    sql: project_role
+    nested_on_field: members
+    parent_field: members
+
+  members_user_id:
+    sql: user_id
+    format: ID
+    nested_on_field: members
+    parent_field: members
+
+measures:
+  count:
+    aggregate_type: count

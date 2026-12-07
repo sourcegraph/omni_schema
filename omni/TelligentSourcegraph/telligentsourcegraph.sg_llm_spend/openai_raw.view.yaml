@@ -1,0 +1,32 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__openai_raw
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: openai_raw
+
+dimensions:
+  bucket_start: {}
+  bucket_end: {}
+  ingested_at: {}
+
+  endpoint:
+    description: costs | completions | embeddings | ... (API endpoint name)
+
+  pull:
+    description: Which grouping produced this row. Filter to ONE before summing.
+
+  group_by:
+    description: Dimensions requested, comma-separated
+
+  usage_date:
+    description: UTC day of the bucket
+
+  row:
+    description: The API result exactly as returned
+
+  data_refreshed_at:
+    description: "Always NULL: OpenAI doesn't report it. Kept so vendor raw tables
+      share a schema."
+
+measures:
+  count:
+    aggregate_type: count

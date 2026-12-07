@@ -1,0 +1,33 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_openai_costs
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_openai_costs
+
+dimensions:
+  usage_date: {}
+  pull: {}
+  group_by: {}
+  bucket_start: {}
+  bucket_end: {}
+  api_source: {}
+  line_item: {}
+  cost_usd: {}
+  currency: {}
+  quantity: {}
+  quantity_unit: {}
+  object: {}
+  ingested_at: {}
+  raw_row: {}
+
+  project_id:
+    format: ID
+
+  user_id:
+    format: ID
+
+  api_key_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

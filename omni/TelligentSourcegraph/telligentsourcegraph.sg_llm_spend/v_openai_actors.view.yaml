@@ -1,0 +1,27 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_openai_actors
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_openai_actors
+
+dimensions:
+  actor_type: {}
+  actor_label: {}
+  owner_email: {}
+  owner_name: {}
+  owner_source: {}
+  key_name: {}
+  key_status: {}
+  key_owner_project_access: {}
+  key_last_used_at: {}
+  service_account_name: {}
+  last_seen_at: {}
+
+  actor_id:
+    format: ID
+
+  project_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count

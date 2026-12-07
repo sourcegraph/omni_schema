@@ -1,0 +1,25 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__openai_directory
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: openai_directory
+
+dimensions:
+  first_seen_at: {}
+
+  object_type:
+    description: user | project | project_user | project_api_key | project_service_account
+
+  id:
+    format: ID
+    primary_key: true
+
+  row:
+    description: The Admin API object exactly as returned (latest seen), plus
+      project_id for per-project objects
+
+  last_seen_at:
+    description: Last run that saw it; older = deleted/archived since
+
+measures:
+  count:
+    aggregate_type: count

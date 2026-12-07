@@ -1,0 +1,61 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__v_openai_usage
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: v_openai_usage
+
+dimensions:
+  usage_date: {}
+  endpoint: {}
+  pull: {}
+  group_by: {}
+  bucket_start: {}
+  bucket_end: {}
+  model: {}
+  batch: {}
+  service_tier: {}
+  api_source: {}
+  image_size: {}
+  image_source: {}
+  context_level: {}
+  input_tokens: {}
+  input_uncached_tokens: {}
+  input_cached_tokens: {}
+  input_text_tokens: {}
+  input_cached_text_tokens: {}
+  input_audio_tokens: {}
+  input_cached_audio_tokens: {}
+  input_image_tokens: {}
+  input_cached_image_tokens: {}
+  input_cache_write_tokens: {}
+  input_cache_write_30m_tokens: {}
+  input_cache_write_12h_tokens: {}
+  output_tokens: {}
+  output_text_tokens: {}
+  output_audio_tokens: {}
+  output_image_tokens: {}
+  num_model_requests: {}
+  num_requests: {}
+  num_sessions: {}
+  images: {}
+  characters: {}
+  seconds: {}
+  usage_bytes: {}
+  object: {}
+  ingested_at: {}
+  raw_row: {}
+
+  project_id:
+    format: ID
+
+  user_id:
+    format: ID
+
+  api_key_id:
+    format: ID
+
+  vector_store_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count
