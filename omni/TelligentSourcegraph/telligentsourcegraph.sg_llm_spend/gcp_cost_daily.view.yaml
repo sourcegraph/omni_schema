@@ -16,7 +16,6 @@ dimensions:
   usage_date:
     label: Usage Date
     description: Usage date in America/Los_Angeles
-    timeframes: [ date, week, month, quarter, year ]
 
   service_mapping:
     label: Service Mapping

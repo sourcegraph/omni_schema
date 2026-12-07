@@ -1,24 +1,194 @@
 # Reference this view as telligentsourcegraph_sg_llm_spend__amp_spend_daily
+label: Amp Spend Daily
+description: |
+  Amp (ampcode.com) workspace spend and token usage, one row per user per day with non-zero spend. Source: Amp External API daily-usage, loaded daily by the amp-spend-ingest Cloud Function. USD = workspace-attributed usage paid with Amp credits (free tier excluded). Group is the user's CURRENT Amp group, not the group at the time of usage.
+
 catalog: telligentsourcegraph
 schema: sg_llm_spend
 table_name: amp_spend_daily
 
 dimensions:
-  usage_date: {}
-  email: {}
-  name: {}
-  amp_group: {}
-  cost_usd: {}
-  model_cost_usd: {}
-  orb_cost_usd: {}
-  tool_cost_usd: {}
-  requests: {}
-  input_tokens: {}
-  cache_read_tokens: {}
-  cache_write_tokens: {}
-  output_tokens: {}
-  total_tokens: {}
+  # ---- keys / time
+  user_day_key:
+    sql: CONCAT(CAST(${usage_date} AS STRING), '|', ${email})
+    hidden: true
+    primary_key: true
+
+  usage_date:
+    label: Usage Date
+
+  # ---- who
+  email:
+    label: Email
+    group_label: User
+
+  name:
+    label: Amp Username
+    description: Amp display name (usually the Amp username).
+    group_label: User
+
+  amp_group:
+    label: Amp Group
+    description: |
+      The user's current Amp workspace group (team). "(no group)" for users not in a group, including people who have left. Comma-joined if someone is in several.
+    group_label: User
+
+  # ---- row-level numbers: hidden, use the measures
+  cost_usd:
+    format: usdcurrency_1
+    hidden: true
+
+  model_cost_usd:
+    format: usdcurrency_1
+    hidden: true
+
+  orb_cost_usd:
+    format: usdcurrency_1
+    hidden: true
+
+  tool_cost_usd:
+    format: usdcurrency_1
+    hidden: true
+
+  requests:
+    hidden: true
+
+  input_tokens:
+    hidden: true
+
+  cache_read_tokens:
+    hidden: true
+
+  cache_write_tokens:
+    hidden: true
+
+  output_tokens:
+    hidden: true
+
+  total_tokens:
+    hidden: true
 
 measures:
-  count:
+  # ---- cost
+  total_cost_usd:
+    sql: ${cost_usd}
+    label: Total Cost
+    group_label: Cost
+    format: usdcurrency_1
+    description: All Amp spend = model + orb + tool cost.
+    aggregate_type: sum
+
+  model_cost_usd_sum:
+    sql: ${model_cost_usd}
+    label: Model Cost
+    group_label: Cost
+    format: usdcurrency_1
+    description: LLM inference cost (total minus orb and tool cost).
+    aggregate_type: sum
+
+  orb_cost_usd_sum:
+    sql: ${orb_cost_usd}
+    label: Orb Cost
+    group_label: Cost
+    format: usdcurrency_1
+    description: Cost of Amp cloud sandboxes (orbs).
+    aggregate_type: sum
+
+  tool_cost_usd_sum:
+    sql: ${tool_cost_usd}
+    label: Tool Cost
+    group_label: Cost
+    format: usdcurrency_1
+    description: Cost of paid tool calls such as web search.
+    aggregate_type: sum
+
+  # ---- users
+  active_users:
+    sql: ${email}
+    label: Active Users
+    group_label: Users
+    description: Distinct users with non-zero spend in the period.
+    aggregate_type: count_distinct
+
+  active_user_days:
+    label: Active User-Days
+    group_label: Users
+    description: Number of (user, day) pairs with non-zero spend.
     aggregate_type: count
+
+  # ---- tokens
+  requests_sum:
+    sql: ${requests}
+    label: Requests
+    group_label: Tokens
+    format: big_1
+    aggregate_type: sum
+
+  input_tokens_sum:
+    sql: ${input_tokens}
+    label: Input Tokens (uncached)
+    group_label: Tokens
+    format: big_1
+    aggregate_type: sum
+
+  cache_read_tokens_sum:
+    sql: ${cache_read_tokens}
+    label: Cache Read Tokens
+    group_label: Tokens
+    format: big_1
+    aggregate_type: sum
+
+  cache_write_tokens_sum:
+    sql: ${cache_write_tokens}
+    label: Cache Write Tokens
+    group_label: Tokens
+    format: big_1
+    aggregate_type: sum
+
+  output_tokens_sum:
+    sql: ${output_tokens}
+    label: Output Tokens
+    group_label: Tokens
+    format: big_1
+    aggregate_type: sum
+
+  total_tokens_sum:
+    sql: ${total_tokens}
+    label: Total Tokens
+    group_label: Tokens
+    format: big_1
+    description: Input + cache read + cache write + output. Mostly cache reads.
+    aggregate_type: sum
+
+  # ---- ratios (measures built on measures, no aggregate_type)
+  cost_per_active_user:
+    sql: ${total_cost_usd} / NULLIF(${active_users}, 0)
+    label: Cost per Active User
+    group_label: Ratios
+    format: usdcurrency_1
+
+  cost_per_active_user_day:
+    sql: ${total_cost_usd} / NULLIF(${active_user_days}, 0)
+    label: Cost per Active User-Day
+    group_label: Ratios
+    format: usdcurrency_1
+
+  # model_cost_per_request:
+  #   sql: ${model_cost_usd_sum} / NULLIF(${requests_sum}, 0)
+  #   label: Model Cost per Request
+  #   group_label: Ratios
+  #   format: usdcurrency_4
+
+  cache_hit_rate:
+    sql: ${cache_read_tokens_sum} / NULLIF(${input_tokens_sum} +
+      ${cache_read_tokens_sum} + ${cache_write_tokens_sum}, 0)
+    label: Cache Hit Rate
+    group_label: Ratios
+    format: percent_1
+    description: Share of input tokens served from the prompt cache.
+
+  orb_share_of_cost:
+    sql: ${orb_cost_usd_sum} / NULLIF(${total_cost_usd}, 0)
+    label: Orb Share of Cost
+    group_label: Ratios
+    format: percent_1

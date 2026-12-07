@@ -20,7 +20,6 @@ dimensions:
   usage_date:
     label: Usage Date
     description: UTC day of usage (OpenAI buckets by UTC)
-    timeframes: [ date, week, month, quarter, year ]
 
   # ---- who / where
   project:
