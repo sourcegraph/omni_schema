@@ -1,25 +1,179 @@
 # Reference this view as telligentsourcegraph_sg_llm_spend__openai_spend_daily
+label: OpenAI Spend Daily
+description: |
+  OpenAI API Platform spend and tokens per UTC day x project x API key x user. Cost data starts 2026-08-18 (OpenAI reports no costs before that); tokens start 2026-01-01, with no usage between 2026-07-01 and 2026-08-17. ChatGPT seats and Codex in ChatGPT are not included.
+
 catalog: telligentsourcegraph
 schema: sg_llm_spend
 table_name: openai_spend_daily
 
 dimensions:
-  usage_date: {}
-  project: {}
-  person: {}
-  cost_usd: {}
-  input_tokens: {}
-  cached_input_tokens: {}
-  output_tokens: {}
-  total_tokens: {}
-  requests: {}
+  # ---- key
+  row_id:
+    sql: CONCAT(CAST(${usage_date} AS STRING), '|', ${project}, '|', ${api_key_id},
+      '|', ${user_id})
+    description: One row per day x project x API key x user
+    hidden: true
+    primary_key: true
+
+  # ---- when
+  usage_date:
+    label: Usage Date
+    description: UTC day of usage (OpenAI buckets by UTC)
+    timeframes: [ date, week, month, quarter, year ]
+
+  # ---- who / where
+  project:
+    label: Project
+    description: OpenAI project name; falls back to the project ID if the project is
+      not in the OpenAI project list (deleted)
+
+  person:
+    label: Person
+    description: |
+      Email of the user OpenAI attributes the spend to, else the API key owner's email, else the key name (service accounts). 'unknown user' = a user ID not in the org's member list; 'unattributed' = no key and no user.
+
+  attribution:
+    sql: |
+      CASE
+        WHEN ${person} LIKE '%@%'          THEN 'Person'
+        WHEN ${person} = 'unknown user'    THEN 'Unknown user (no API key)'
+        WHEN ${person} = 'unattributed'    THEN 'Unattributed'
+        WHEN STARTS_WITH(${person}, 'key_') THEN 'Unnamed API key'
+        ELSE 'Service account'
+      END
+    label: Attribution Type
+    description: How the spend was tied to a person
+
+  has_api_key:
+    sql: ${api_key_id} != ''
+    label: Via API Key
+    description: Whether the usage was made with an API key
 
   api_key_id:
-    format: ID
+    label: API Key ID
+    format: id
+    description: Empty when no API key was used
 
   user_id:
-    format: ID
+    label: User ID
+    format: id
+    description: OpenAI user ID. For keyed spend this is the key owner.
+
+  # ---- raw numbers: hidden, use the measures
+  cost_usd:
+    hidden: true
+
+  input_tokens:
+    hidden: true
+
+  cached_input_tokens:
+    hidden: true
+
+  output_tokens:
+    hidden: true
+
+  total_tokens:
+    hidden: true
+
+  requests:
+    hidden: true
 
 measures:
   count:
+    hidden: true
     aggregate_type: count
+
+  # ---- cost
+  total_cost_usd:
+    sql: ${cost_usd}
+    label: Cost (USD)
+    format: usdcurrency_2
+    description: Billed cost from the OpenAI Costs API. Available from 2026-08-18.
+    aggregate_type: sum
+
+  # ---- tokens
+  total_tokens_sum:
+    sql: ${total_tokens}
+    label: Total Tokens
+    group_label: Tokens
+    format: big_2
+    description: Input + output tokens, completions and decisions endpoints
+    aggregate_type: sum
+
+  input_tokens_sum:
+    sql: ${input_tokens}
+    label: Input Tokens
+    group_label: Tokens
+    format: big_2
+    description: All input tokens, including cached
+    aggregate_type: sum
+
+  cached_input_tokens_sum:
+    sql: ${cached_input_tokens}
+    label: Cached Input Tokens
+    group_label: Tokens
+    format: big_2
+    aggregate_type: sum
+
+  uncached_input_tokens_sum:
+    sql: ${input_tokens} - ${cached_input_tokens}
+    label: Uncached Input Tokens
+    group_label: Tokens
+    format: big_2
+    aggregate_type: sum
+
+  output_tokens_sum:
+    sql: ${output_tokens}
+    label: Output Tokens
+    group_label: Tokens
+    format: big_2
+    aggregate_type: sum
+
+  requests_sum:
+    sql: ${requests}
+    label: Requests
+    group_label: Tokens
+    format: big_2
+    description: Model requests (completions and decisions)
+    aggregate_type: sum
+
+  # ---- ratios
+  cache_hit_rate:
+    sql: ${cached_input_tokens_sum} / NULLIF(${input_tokens_sum}, 0)
+    label: Cache Hit Rate
+    group_label: Ratios
+    format: percent_1
+    description: Share of input tokens served from cache
+
+  cost_per_million_tokens:
+    sql: ${total_cost_usd} / NULLIF(${total_tokens_sum}, 0) * 1000000
+    label: Cost per 1M Tokens
+    group_label: Ratios
+    format: usdcurrency_2
+    description: Only meaningful from 2026-08-18, when cost data starts
+
+  cost_per_request:
+    sql: ${total_cost_usd} / NULLIF(${requests_sum}, 0)
+    label: Cost per Request
+    group_label: Ratios
+    format: usdcurrency_4
+
+  # ---- counts
+  people:
+    sql: ${person}
+    label: People
+    group_label: Counts
+    aggregate_type: count_distinct
+
+  api_keys:
+    sql: NULLIF(${api_key_id}, '')
+    label: API Keys
+    group_label: Counts
+    aggregate_type: count_distinct
+
+  active_days:
+    sql: ${usage_date}
+    label: Active Days
+    group_label: Counts
+    aggregate_type: count_distinct

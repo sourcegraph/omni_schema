@@ -1,0 +1,4 @@
+base_view: telligentsourcegraph_sg_llm_spend__openai_spend_daily
+label: OpenAI Spend Daily
+
+joins: {}
