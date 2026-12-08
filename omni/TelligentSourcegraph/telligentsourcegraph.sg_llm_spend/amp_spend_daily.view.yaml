@@ -78,6 +78,14 @@ measures:
     description: All Amp spend = model + orb + tool cost.
     aggregate_type: sum
 
+  final_cost_discounted:
+    sql: ${cost_usd}*(1-0.33333)
+    label: Final Cost (Discounted)
+    group_label: Cost
+    format: usdcurrency_1
+    description: All Amp spend = model + orb + tool cost.
+    aggregate_type: sum
+
   model_cost_usd_sum:
     sql: ${model_cost_usd}
     label: Model Cost
