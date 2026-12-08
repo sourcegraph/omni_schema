@@ -1,0 +1,4 @@
+base_view: telligentsourcegraph_sg_llm_spend__amp_spend_daily
+label: Amp Spend Daily
+
+joins: {}
