@@ -8,6 +8,11 @@ schema: sg_llm_spend
 table_name: amp_spend_daily
 
 dimensions:
+  line_type: {}
+  model: {}
+  model_vendor: {}
+  model_name: {}
+
   # ---- keys / time
   user_day_key:
     sql: CONCAT(CAST(${usage_date} AS STRING), '|', ${email})

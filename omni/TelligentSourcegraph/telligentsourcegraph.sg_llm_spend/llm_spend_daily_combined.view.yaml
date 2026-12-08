@@ -1,0 +1,28 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__llm_spend_daily_combined
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: llm_spend_daily_combined
+
+dimensions:
+  usage_date: {}
+  source: {}
+  spend_type: {}
+  attribution_type: {}
+  person_email: {}
+  person_name: {}
+  attributed_to: {}
+  key_name: {}
+  team_or_project: {}
+  line_type: {}
+  model_vendor: {}
+  model: {}
+  model_key: {}
+  cost_usd: {}
+  total_tokens: {}
+  output_tokens: {}
+  requests: {}
+  built_at: {}
+
+measures:
+  count:
+    aggregate_type: count

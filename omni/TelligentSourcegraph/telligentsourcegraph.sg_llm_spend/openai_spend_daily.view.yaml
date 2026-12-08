@@ -8,6 +8,15 @@ schema: sg_llm_spend
 table_name: openai_spend_daily
 
 dimensions:
+  model: {}
+  input_cost_usd: {}
+  cached_input_cost_usd: {}
+  cache_write_cost_usd: {}
+  output_cost_usd: {}
+  other_cost_usd: {}
+  fast_mode_cost_usd: {}
+  long_context_cost_usd: {}
+
   # ---- key
   row_id:
     sql: CONCAT(CAST(${usage_date} AS STRING), '|', ${project}, '|', ${api_key_id},
