@@ -1760,6 +1760,11 @@ dimensions:
       billingChange in the sourcegraph-analytics app.
     group_label: User Metadata
 
+  # Successful ABC MCP invocations only (abc_mcp_invocation kept as-is so discovery calls still resolve)
+  abc_mcp_successful_invocation:
+    sql: ${abc_mcp_invocation} AND ${mcp_terminal_state} = 'Success'
+    hidden: true
+
 measures:
   count:
     label: Events Count
@@ -3732,6 +3737,7 @@ measures:
       CASE
         WHEN ${event_name} = 'search:mcp.toolcall'
              AND (${tool_call_category} IS NULL OR ${tool_call_category} != 'Tools List')
+             AND ${mcp_terminal_state} = 'Success'
         THEN 1
       END
     label: MCP Tool Calls
@@ -3743,6 +3749,7 @@ measures:
       CASE
         WHEN ${event_name} = 'search:mcp.toolcall'
              AND (${tool_call_category} IS NULL OR ${tool_call_category} != 'Tools List')
+             AND ${mcp_terminal_state} = 'Success'
              AND ${counts_as_active_user}
         THEN ${unique_user_id}
       END
@@ -4339,7 +4346,7 @@ measures:
         is: true
 
   abc_mcp_calls:
-    sql: CASE WHEN ${abc_mcp_invocation} THEN ${id} END
+    sql: CASE WHEN ${abc_mcp_successful_invocation} THEN ${id} END
     label: ABC MCP Tool Calls
     group_label: ABC MCP
     description: Unique event UUIDs, excluding tools/list. Replayed requests are
@@ -4353,7 +4360,7 @@ measures:
     aggregate_type: count_distinct
 
   abc_mcp_users:
-    sql: CASE WHEN ${abc_mcp_invocation} AND
+    sql: CASE WHEN ${abc_mcp_successful_invocation} AND
       ${telligentsourcegraph_telemetry__v2_events.counts_as_active_user} THEN
       ${unique_user_id} END
     label: ABC MCP Users
@@ -4361,7 +4368,8 @@ measures:
     aggregate_type: count_distinct
 
   abc_mcp_instances:
-    sql: CASE WHEN ${abc_mcp_invocation} THEN LOWER(NULLIF(${external_url}, '')) END
+    sql: CASE WHEN ${abc_mcp_successful_invocation} THEN
+      LOWER(NULLIF(${external_url}, '')) END
     label: ABC Instances
     group_label: ABC MCP
     aggregate_type: count_distinct
@@ -4385,7 +4393,7 @@ measures:
     aggregate_type: count_distinct
 
   abc_mcp_p50_duration:
-    sql: CASE WHEN ${abc_mcp_invocation} THEN ${mcp_duration} END
+    sql: CASE WHEN ${abc_mcp_successful_invocation} THEN ${mcp_duration} END
     label: ABC call p50 duration (ms)
     group_label: ABC MCP
     aggregate_type: percentile_distinct_on
@@ -4393,7 +4401,7 @@ measures:
     custom_primary_key_sql: ${id}
 
   abc_mcp_p95_duration:
-    sql: CASE WHEN ${abc_mcp_invocation} THEN ${mcp_duration} END
+    sql: CASE WHEN ${abc_mcp_successful_invocation} THEN ${mcp_duration} END
     label: ABC call p95 duration (ms)
     group_label: ABC MCP
     aggregate_type: percentile_distinct_on
@@ -4416,6 +4424,7 @@ measures:
     sql: |-
       CASE
         WHEN ${mcp_tool_call_category_split} = 'Deep Search MCP Tools'
+             AND ${mcp_terminal_state} = 'Success'
         THEN 1
       END
     label: Deep Search MCP Tool Calls
@@ -4426,6 +4435,7 @@ measures:
     sql: |-
       CASE
         WHEN ${mcp_tool_call_category_split} = 'Deep Search MCP Tools'
+             AND ${mcp_terminal_state} = 'Success'
         THEN ${unique_user_id}
       END
     label: Deep Search MCP Tool Call Users
