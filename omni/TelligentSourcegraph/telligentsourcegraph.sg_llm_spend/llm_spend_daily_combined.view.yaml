@@ -1,28 +1,291 @@
 # Reference this view as telligentsourcegraph_sg_llm_spend__llm_spend_daily_combined
+label: LLM Spend (daily, all sources)
+description: |
+  All Sourcegraph LLM spend in one table: Amp, Anthropic API, OpenAI API and GCP (LLM Fees only). One row per day x source x who x model x cost line. Sources are separate bills: nothing is counted twice. GCP has no person, only a project. External customer model costs (GCP Fees) are not in this table.
+
 catalog: telligentsourcegraph
 schema: sg_llm_spend
 table_name: llm_spend_daily_combined
 
 dimensions:
-  usage_date: {}
-  source: {}
-  spend_type: {}
-  attribution_type: {}
-  person_email: {}
-  person_name: {}
-  attributed_to: {}
-  key_name: {}
-  team_or_project: {}
-  line_type: {}
-  model_vendor: {}
-  model: {}
-  model_key: {}
-  cost_usd: {}
-  total_tokens: {}
-  output_tokens: {}
-  requests: {}
-  built_at: {}
+  # ---------- When ----------
+  usage_date:
+    label: Usage Date
+    description: Day of usage. UTC for Amp, Anthropic and OpenAI; Pacific time for
+      GCP (as in the billing console).
+
+  # ---------- Classification ----------
+  source:
+    label: Source
+    description: Which bill the spend is on (Amp, Anthropic, OpenAI, GCP).
+    group_label: Classification
+
+  spend_type:
+    label: Spend Type
+    description: |
+      Finance classification. COGS = GCP Cody Gateway prod + dev and the OpenAI llm-proxy service account. Coding Agents = Amp and the Anthropic Claude Code workspace. Other R&D / internal = everything else.
+    group_label: Classification
+
+  line_type:
+    label: Line Type
+    description: model (LLM tokens), orb, tool (web search, Amp tools), session
+      (Anthropic runtime), adjustment (GCP billing corrections), other.
+    group_label: Classification
+
+  # ---------- Who ----------
+  attribution_type:
+    label: Attribution Type
+    description: What the spend is attributed to. Person, API key, service account,
+      GCP project, or unattributed.
+    group_label: Who
+
+  person_email:
+    label: Person Email
+    description: |
+      Lower-cased email, used to join one person across sources. Empty when no person is known (GCP, service accounts, most API keys). For Anthropic API keys this is the key's creator, not necessarily the user.
+    group_label: Who
+
+  person_name:
+    label: Person Name
+    description: Display name, where the source has one (Amp, Anthropic).
+    group_label: Who
+
+  attributed_to:
+    label: Attributed To
+    description: Readable label, such as an email, API key or service account name,
+      or GCP project name.
+    group_label: Who
+
+  key_name:
+    label: API Key / Service Account
+    description: |
+      Anthropic and OpenAI only. Empty for people: Anthropic reports Claude Code spend per signed-in user, not per claude_code_key.
+    group_label: Who
+
+  team_or_project:
+    label: Team / Project
+    description: Amp group, Anthropic workspace, OpenAI project or GCP project.
+    group_label: Who
+
+  # ---------- Model ----------
+  model_vendor:
+    label: Model Vendor
+    description: anthropic, openai, google, xai, baseten, ... Empty for non-model lines.
+    group_label: Model
+
+  model:
+    label: Model (as reported)
+    description: Model name as each source spells it. The same model can appear in
+      several spellings; use Model for cross-source grouping.
+    group_label: Model
+
+  model_key:
+    label: Model Key
+    description: Normalized model ID across sources ('Claude Opus 4.6' and
+      'claude-opus-4-6' both become claude-opus-4-6).
+    group_label: Model
+
+  model_display:
+    sql: |
+      CASE
+        WHEN STARTS_WITH(${model_key}, 'claude-') OR STARTS_WITH(${model_key}, 'gemini-')
+          THEN INITCAP(REPLACE(REGEXP_REPLACE(${model_key}, r'-(\d+)-(\d+)\b', r' \1.\2'), '-', ' '))
+        ELSE ${model_key}
+      END
+    label: Model
+    description: Readable model name built from the model key (e.g. Claude Opus
+      4.6). Use this to group models across sources.
+    group_label: Model
+
+  # ---------- Raw numbers (use the measures) ----------
+  cost_usd:
+    format: usdcurrency_2
+    hidden: true
+
+  total_tokens:
+    format: number_0
+    hidden: true
+
+  output_tokens:
+    format: number_0
+    hidden: true
+
+  requests:
+    format: number_0
+    hidden: true
+
+  built_at:
+    label: Built At
+    description: When the table was last rebuilt.
+    hidden: true
 
 measures:
   count:
+    hidden: true
     aggregate_type: count
+
+  # ---------- Cost ----------
+  total_cost:
+    sql: ${cost_usd}
+    label: Total Cost
+    group_label: Cost
+    format: usdcurrency_0
+    description: Total LLM spend in USD.
+    aggregate_type: sum
+
+  coding_agents_cost:
+    sql: ${cost_usd}
+    label: Coding Agents Cost
+    group_label: Cost > By Spend Type
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      spend_type:
+        is: Coding Agents
+
+  cogs_cost:
+    sql: ${cost_usd}
+    label: COGS Cost
+    group_label: Cost > By Spend Type
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      spend_type:
+        is: COGS
+
+  internal_cost:
+    sql: ${cost_usd}
+    label: Other R&D / Internal Cost
+    group_label: Cost > By Spend Type
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      spend_type:
+        is: Other R&D / internal
+
+  amp_cost:
+    sql: ${cost_usd}
+    label: Amp Cost
+    group_label: Cost > By Source
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      source:
+        is: Amp
+
+  anthropic_cost:
+    sql: ${cost_usd}
+    label: Anthropic Cost
+    group_label: Cost > By Source
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      source:
+        is: Anthropic
+
+  openai_cost:
+    sql: ${cost_usd}
+    label: OpenAI Cost
+    group_label: Cost > By Source
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      source:
+        is: OpenAI
+
+  gcp_cost:
+    sql: ${cost_usd}
+    label: GCP Cost
+    group_label: Cost > By Source
+    format: usdcurrency_0
+    aggregate_type: sum
+    filters:
+      source:
+        is: GCP
+
+  model_cost:
+    sql: ${cost_usd}
+    label: Model Cost
+    group_label: Cost
+    format: usdcurrency_0
+    description: Spend on LLM tokens only (excludes orbs, tools, sessions, adjustments).
+    aggregate_type: sum
+    filters:
+      line_type:
+        is: model
+
+  # ---------- Usage ----------
+  total_tokens_sum:
+    sql: ${total_tokens}
+    label: Total Tokens
+    group_label: Usage
+    format: number_0
+    description: All tokens including cache reads/writes. GCP has no token counts.
+    aggregate_type: sum
+
+  output_tokens_sum:
+    sql: ${output_tokens}
+    label: Output Tokens
+    group_label: Usage
+    format: number_0
+    aggregate_type: sum
+
+  requests_sum:
+    sql: ${requests}
+    label: Requests
+    group_label: Usage
+    format: number_0
+    aggregate_type: sum
+
+  # ---------- People ----------
+  people:
+    sql: ${person_email}
+    label: Distinct Users
+    group_label: Users
+    format: number_0
+    description: Distinct people with spend (by email). Excludes GCP, service
+      accounts and keys with no owner.
+    aggregate_type: count_distinct
+
+  active_days:
+    sql: ${usage_date}
+    label: Active Days
+    group_label: People
+    format: number_0
+    aggregate_type: count_distinct
+
+  person_cost:
+    sql: CASE WHEN ${person_email} IS NOT NULL THEN ${cost_usd} END
+    label: Person-Attributed Cost
+    group_label: People
+    format: usdcurrency_0
+    description: Spend that has a person email. Numerator for Cost per Person.
+    hidden: true
+    aggregate_type: sum
+
+  cost_per_person:
+    sql: ${person_cost} / NULLIF(${people}, 0)
+    label: Cost per User
+    group_label: People
+    format: usdcurrency_0
+    description: Person-attributed spend divided by distinct people. Ignores GCP and
+      unattributed spend.
+
+  # ---------- Unit cost ----------
+  cost_with_tokens:
+    sql: CASE WHEN ${total_tokens} IS NOT NULL THEN ${cost_usd} END
+    label: Cost With Token Counts
+    group_label: Unit Cost
+    format: usdcurrency_0
+    description: Spend on rows that report tokens. Numerator for cost per million
+      tokens, so GCP cost is not divided by zero tokens.
+    hidden: true
+    aggregate_type: sum
+
+  cost_per_million_tokens:
+    sql: ${cost_with_tokens} * 1000000 / NULLIF(${total_tokens_sum}, 0)
+    label: Cost per 1M Tokens
+    group_label: Unit Cost
+    format: usdcurrency_2
+    description: USD per million tokens, on sources that report tokens (Amp,
+      Anthropic, OpenAI). Mostly cache reads, so lower than list input price.
