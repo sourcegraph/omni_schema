@@ -98,7 +98,11 @@ dimensions:
     label: Last MAU
 
   seat_consumption_last_month:
+    label: Seat Consumption (Current Month)
     format: percent_1
+    description: Current month seat consumption
+    ai_context: this dimension was incorrectly named at inception. It's current
+      month, not last month
 
 measures:
   count:
