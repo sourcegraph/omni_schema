@@ -1,50 +1,336 @@
 # Reference this view as telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer
+# Cody Gateway LLM cost, one row per day x subscription x user x model x feature.
+# Internal subscriptions are already excluded in the table. Cost is list price from
+# cody_gateway.model_costs (per event, long-context aware), not the GCP invoice.
 catalog: telligentsourcegraph
 schema: sg_llm_spend
 table_name: gateway_llm_spend_by_customer
 
 dimensions:
-  usage_date: {}
-  identifier: {}
-  username: {}
-  display_name: {}
-  tier: {}
-  provider: {}
-  model: {}
-  feature: {}
-  requests: {}
-  uncached_prompt_tokens: {}
-  cache_hit_tokens: {}
-  cache_write_tokens: {}
-  completion_tokens: {}
-  total_tokens: {}
-  prompt_cost_usd: {}
-  cache_hit_cost_usd: {}
-  cache_write_cost_usd: {}
-  completion_cost_usd: {}
-  total_cost_usd: {}
-  requests_without_price: {}
+  # ── Key ─────────────────────────────────────────────────────────────
+  primary_key:
+    sql: |
+      TO_HEX(MD5(FORMAT('%T', (usage_date, identifier, uniqueUserId, instanceUserId,
+        externalUrl, username, primaryEmail, serviceAccount, display_name,
+        salesforce_account_id, tier, provider, model, feature))))
+    description: Unique per row (all grouping columns; instanceUserId alone is not enough)
+    hidden: true
+    primary_key: true
 
-  unique_user_id:
-    sql: uniqueUserId
-    format: ID
+  # ── Date ────────────────────────────────────────────────────────────
+  usage_date:
+    label: Usage Date
+    description: Day of usage (UTC)
 
-  instance_user_id:
-    sql: instanceUserId
+  # ── Customer ────────────────────────────────────────────────────────
+  identifier:
+    label: Subscription / Workspace ID
     format: ID
+    description: Enterprise Portal subscription ID, or '<workspaceId>:<SAMS user
+      id>' for workspaces
+    group_label: Customer
+
+  display_name:
+    label: Customer Name
+    group_label: Customer
+
+  salesforce_account_id:
+    label: Salesforce Account ID
+    format: ID
+    group_label: Customer
+
+  tier:
+    label: Tier
+    description: enterprise | workspaces
+    group_label: Customer
 
   external_url:
     sql: externalUrl
+    label: Instance URL
+    group_label: Customer
+
+  # ── User ────────────────────────────────────────────────────────────
+  unique_user_id:
+    sql: uniqueUserId
+    label: User ID
+    format: ID
+    description: Always populated. '<subscription>:<instance user id>' for
+      enterprise. Use this to count users.
+    group_label: User
+
+  instance_user_id:
+    sql: instanceUserId
+    label: Instance User ID
+    format: ID
+    group_label: User
+    hidden: true
+
+  username:
+    label: Username
+    description: Sourcegraph Cloud instances only
+    group_label: User
 
   primary_email:
     sql: primaryEmail
+    label: User Email
+    description: Sourcegraph Cloud instances only. NULL for self-hosted instances
+      and workspaces.
+    group_label: User
+
+  email_domain:
+    sql: LOWER(REGEXP_EXTRACT(primaryEmail, r'@(.+)$'))
+    label: Email Domain
+    group_label: User
 
   service_account:
     sql: serviceAccount
+    label: Is Service Account
+    group_label: User
 
-  salesforce_account_id:
-    format: ID
+  user_resolved:
+    sql: primaryEmail IS NOT NULL
+    label: User Identified
+    description: TRUE when the user could be matched to an email (Sourcegraph Cloud
+      instances)
+    group_label: User
+
+  # ── Model / Feature ─────────────────────────────────────────────────
+  provider:
+    label: Provider
+    group_label: Model
+
+  model:
+    label: Model (with provider)
+    group_label: Model
+
+  model_name:
+    sql: REGEXP_EXTRACT(${model}, r'([^/]+)$')
+    label: Model
+    description: Model without the provider prefix, e.g. claude-opus-4-8. Keeps only
+      the part after the last '/', so Fireworks paths
+      (fireworks/accounts/.../models/x) become x.
+    group_label: Model
+
+  feature:
+    label: Feature
+    description: Product feature, mapped from the gateway sg_scope (Deep Search,
+      Cody, MCP API, ABC, ...)
+
+  # ── Raw numeric columns: hidden, use the measures ───────────────────
+  requests:
+    hidden: true
+
+  uncached_prompt_tokens:
+    hidden: true
+
+  cache_hit_tokens:
+    hidden: true
+
+  cache_write_tokens:
+    hidden: true
+
+  completion_tokens:
+    hidden: true
+
+  total_tokens:
+    hidden: true
+
+  prompt_cost_usd:
+    hidden: true
+
+  cache_hit_cost_usd:
+    hidden: true
+
+  cache_write_cost_usd:
+    hidden: true
+
+  completion_cost_usd:
+    hidden: true
+
+  total_cost_usd:
+    hidden: true
+
+  requests_without_price:
+    hidden: true
 
 measures:
   count:
+    label: Row Count
+    hidden: true
     aggregate_type: count
+
+  # ── Volume ──────────────────────────────────────────────────────────
+  total_requests:
+    sql: ${requests}
+    label: Requests
+    group_label: Volume
+    format: "#,##0"
+    aggregate_type: sum
+
+  unique_users:
+    sql: ${unique_user_id}
+    label: Unique Users
+    group_label: Volume
+    format: "#,##0"
+    aggregate_type: count_distinct
+
+  unique_customers:
+    sql: ${identifier}
+    label: Unique Customers
+    group_label: Volume
+    format: "#,##0"
+    aggregate_type: count_distinct
+
+  active_days:
+    sql: ${usage_date}
+    label: Active Days
+    group_label: Volume
+    format: "#,##0"
+    aggregate_type: count_distinct
+
+  # ── Tokens ──────────────────────────────────────────────────────────
+  input_tokens:
+    sql: COALESCE(${uncached_prompt_tokens}, 0) + COALESCE(${cache_hit_tokens}, 0) +
+      COALESCE(${cache_write_tokens}, 0)
+    label: Input Tokens (all)
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  uncached_input_tokens:
+    sql: ${uncached_prompt_tokens}
+    label: Input Tokens (uncached)
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  cache_hit_input_tokens:
+    sql: ${cache_hit_tokens}
+    label: Input Tokens (cache hit)
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  cache_write_input_tokens:
+    sql: ${cache_write_tokens}
+    label: Input Tokens (cache write)
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  output_tokens:
+    sql: ${completion_tokens}
+    label: Output Tokens
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  all_tokens:
+    sql: ${total_tokens}
+    label: Total Tokens
+    group_label: Tokens
+    format: BIGNUMBER_1
+    aggregate_type: sum
+
+  cache_hit_rate:
+    sql: SAFE_DIVIDE(${cache_hit_input_tokens}, ${input_tokens})
+    label: Cache Hit Rate
+    group_label: Tokens
+    format: percent_1
+    description: Share of input tokens served from the prompt cache
+
+  # ── Cost ────────────────────────────────────────────────────────────
+  total_cost:
+    sql: ${total_cost_usd}
+    label: Total Cost
+    group_label: Cost
+    format: $#,##0
+    description: List-price LLM cost (model_costs), per event, long-context aware
+    aggregate_type: sum
+
+  input_cost:
+    sql: COALESCE(${prompt_cost_usd}, 0) + COALESCE(${cache_hit_cost_usd}, 0) +
+      COALESCE(${cache_write_cost_usd}, 0)
+    label: Input Cost (all)
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+
+  uncached_input_cost:
+    sql: ${prompt_cost_usd}
+    label: Input Cost (uncached)
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+
+  cache_hit_cost:
+    sql: ${cache_hit_cost_usd}
+    label: Input Cost (cache hit)
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+
+  cache_write_cost:
+    sql: ${cache_write_cost_usd}
+    label: Input Cost (cache write)
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+
+  output_cost:
+    sql: ${completion_cost_usd}
+    label: Output Cost
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+
+  cost_identified_users:
+    sql: ${total_cost_usd}
+    label: Cost (identified users)
+    group_label: Cost
+    format: $#,##0
+    aggregate_type: sum
+    filters:
+      user_resolved:
+        is: true
+
+  # ── Unit economics ──────────────────────────────────────────────────
+  cost_per_request:
+    sql: SAFE_DIVIDE(${total_cost}, ${total_requests})
+    label: Cost per Request
+    group_label: Unit Economics
+    format: $#,##0.0000
+
+  cost_per_user:
+    sql: SAFE_DIVIDE(${total_cost}, ${unique_users})
+    label: Cost per User
+    group_label: Unit Economics
+    format: $#,##0.00
+
+  cost_per_million_tokens:
+    sql: SAFE_DIVIDE(${total_cost}, ${all_tokens} / 1000000)
+    label: Cost per 1M Tokens
+    group_label: Unit Economics
+    format: $#,##0.00
+
+  requests_per_user:
+    sql: SAFE_DIVIDE(${total_requests}, ${unique_users})
+    label: Requests per User
+    group_label: Unit Economics
+    format: "#,##0.0"
+
+  # ── Data quality ────────────────────────────────────────────────────
+  unpriced_requests:
+    sql: ${requests_without_price}
+    label: Requests Without Price
+    group_label: Data Quality
+    format: "#,##0"
+    description: Calls whose model is missing from cody_gateway.model_costs (cost
+      counted as 0). Should be ~0; if not, add the model's price.
+    aggregate_type: sum
+
+  share_cost_identified:
+    sql: SAFE_DIVIDE(${cost_identified_users}, ${total_cost})
+    label: Share of Cost with Identified User
+    group_label: Data Quality
+    format: percent_1

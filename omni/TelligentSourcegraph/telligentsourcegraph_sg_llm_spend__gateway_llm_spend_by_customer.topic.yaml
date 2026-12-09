@@ -1,0 +1,5 @@
+base_view: telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer
+label: Gateway LLM Spend
+
+joins:
+  telligentsourcegraph_sfdc_current__looker_dim_account_details: {}

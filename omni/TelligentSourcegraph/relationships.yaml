@@ -1,3 +1,12 @@
+- join_from_view: telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer
+  join_to_view: telligentsourcegraph_sfdc_current__looker_dim_account_details
+  join_type: always_left
+  on_sql: ${telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer.salesforce_account_id}
+    =
+    ${telligentsourcegraph_sfdc_current__looker_dim_account_details.sfdc_unique_id}
+  relationship_type: many_to_one
+  reversible: false
+
 - join_from_view: telligentsourcegraph_sourcegraph_analytics__abc_user_changeset_stats
   join_to_view: telligentsourcegraph_telemetry_staging__cloud_users
   join_type: always_left
