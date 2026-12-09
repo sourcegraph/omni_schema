@@ -17,6 +17,8 @@ dimensions:
   consumed: {}
   last_max_total_user_accounts: {}
   cip_overage_month: {}
+  current_mau: {}
+  current_tua: {}
 
   account_id:
     format: ID
