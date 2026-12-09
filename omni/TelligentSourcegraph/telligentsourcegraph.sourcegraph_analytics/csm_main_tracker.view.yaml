@@ -15,10 +15,16 @@ dimensions:
   contract_end_date: {}
   terms: {}
   consumed: {}
-  last_max_total_user_accounts: {}
   cip_overage_month: {}
-  current_mau: {}
-  current_tua: {}
+
+  current_mau:
+    label: Current MAU
+
+  current_tua:
+    label: Current TUA
+
+  last_max_total_user_accounts:
+    label: Last TUA
 
   account_id:
     format: ID
