@@ -16,6 +16,7 @@ dimensions:
   terms: {}
   consumed: {}
   cip_overage_month: {}
+  last_seat_consumption: {}
 
   current_mau:
     label: Current MAU

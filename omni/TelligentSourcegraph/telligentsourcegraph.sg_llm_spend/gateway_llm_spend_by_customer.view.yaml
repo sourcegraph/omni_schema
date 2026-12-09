@@ -1,0 +1,50 @@
+# Reference this view as telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer
+catalog: telligentsourcegraph
+schema: sg_llm_spend
+table_name: gateway_llm_spend_by_customer
+
+dimensions:
+  usage_date: {}
+  identifier: {}
+  username: {}
+  display_name: {}
+  tier: {}
+  provider: {}
+  model: {}
+  feature: {}
+  requests: {}
+  uncached_prompt_tokens: {}
+  cache_hit_tokens: {}
+  cache_write_tokens: {}
+  completion_tokens: {}
+  total_tokens: {}
+  prompt_cost_usd: {}
+  cache_hit_cost_usd: {}
+  cache_write_cost_usd: {}
+  completion_cost_usd: {}
+  total_cost_usd: {}
+  requests_without_price: {}
+
+  unique_user_id:
+    sql: uniqueUserId
+    format: ID
+
+  instance_user_id:
+    sql: instanceUserId
+    format: ID
+
+  external_url:
+    sql: externalUrl
+
+  primary_email:
+    sql: primaryEmail
+
+  service_account:
+    sql: serviceAccount
+
+  salesforce_account_id:
+    format: ID
+
+measures:
+  count:
+    aggregate_type: count
