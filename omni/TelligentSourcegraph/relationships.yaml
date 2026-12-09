@@ -1,3 +1,10 @@
+- join_from_view: telligentsourcegraph_sfdc_current__looker_dim_account_details
+  join_to_view: telligentsourcegraph_sfdc_current__search_purchased_seat_by_customer
+  join_type: always_left
+  on_sql: ${telligentsourcegraph_sfdc_current__looker_dim_account_details.name} =
+    ${telligentsourcegraph_sfdc_current__search_purchased_seat_by_customer.account_name}
+  reversible: false
+
 - join_from_view: telligentsourcegraph_sg_llm_spend__gateway_llm_spend_by_customer
   join_to_view: telligentsourcegraph_sfdc_current__looker_dim_account_details
   join_type: always_left
