@@ -29,6 +29,13 @@ dimensions:
   forecast_method: {}
   credits_last_14: {}
   credits_last_60: {}
+  pace_ratio_pct_repriced: {}
+  credits_actual_events: {}
+  forecast_basis: {}
+  rp_last_14: {}
+  rp_last_60: {}
+  rp_lifetime: {}
+  projected_exhaustion_label: {}
 
   subscription_id:
     format: ID

@@ -16,6 +16,7 @@ dimensions:
   last_valid_at: {}
   kind: {}
   refresh_failure_at: {}
+  scim_user_name: {}
 
   id:
     format: ID
