@@ -2,49 +2,65 @@
 label: "All Costs "
 
 sql: |-
-  WITH current_month_acv as (
-    select *
-    from `sfdc_current.purchased_seat_monthly`
-    WHERE product_group = "Search"
-    AND current_month_date >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(),INTERVAL 6 MONTH), month)
-    AND current_month_date <=  DATE_TRUNC(CURRENT_DATE(), MONTH)
+  WITH current_month_acv AS (
+    -- One row per account and month: sums accounts with several contracts (e.g. Cisco Systems)
+    SELECT
+      account_name,
+      current_month_date,
+      SUM(total_seats) AS total_seats,
+      SUM(total_arr) AS total_arr
+    FROM `sfdc_current.purchased_seat_monthly`
+    WHERE product_group = "Search" AND 
+      current_month_date >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH), MONTH)
+      AND current_month_date <= DATE_TRUNC(CURRENT_DATE(), MONTH)
+    GROUP BY 1, 2
   ),
 
-  gcp as (
-    select
-    DATE_TRUNC(usage_date,MONTH) as month,
-    project_name, 
-    project_id,
-    s.display_name,
-    s.salesforce_account_id,
-    sum(net_cost) as gcp_fees
-    from `sg_llm_spend.gcp_cost_daily`
-    left join `enterprise_portal.subscriptions` s on project_id = s.cloud_instance_gcp_project_id
-    where service_mapping = "GCP Fees"
-    AND DATE_TRUNC(usage_date,MONTH) >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(),INTERVAL 6 MONTH), month)
-    AND s.instance_type like "%PRIMARY%"
-    group by 1,2,3,4,5
+  gcp AS (
+    -- One row per account and month: sums all of an account's projects (e.g. Morgan Stanley),
+    -- and DISTINCT counts a project once even when several subscriptions point at it (e.g. Wayfair)
+    SELECT
+      DATE_TRUNC(c.usage_date, MONTH) AS month,
+      s.salesforce_account_id,
+      SUM(c.net_cost) AS gcp_fees
+    FROM `sg_llm_spend.gcp_cost_daily` c
+    JOIN (
+      SELECT DISTINCT cloud_instance_gcp_project_id, salesforce_account_id
+      FROM `enterprise_portal.subscriptions`
+      WHERE instance_type LIKE "%PRIMARY%"
+    ) s ON c.project_id = s.cloud_instance_gcp_project_id
+    WHERE c.service_mapping = "GCP Fees"
+      AND DATE_TRUNC(c.usage_date, MONTH) >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH), MONTH)
+    GROUP BY 1, 2
   ),
-  llm_fees as (
-    select salesforce_account_id, DATE_TRUNC(usage_date,MONTH) as month,
-    sum(total_cost_usd) as llm_fees
-    from `sg_llm_spend.gateway_llm_spend_by_customer`
-    WHERE DATE_TRUNC(usage_date,MONTH) >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(),INTERVAL 6 MONTH), month)
-    group by 1,2
+
+  llm_fees AS (
+    SELECT
+      salesforce_account_id,
+      DATE_TRUNC(usage_date, MONTH) AS month,
+      SUM(total_cost_usd) AS llm_fees
+    FROM `sg_llm_spend.gateway_llm_spend_by_customer`
+    WHERE DATE_TRUNC(usage_date, MONTH) >= DATE_TRUNC(DATE_SUB(CURRENT_DATE(), INTERVAL 6 MONTH), MONTH)
+    GROUP BY 1, 2
   )
 
-  select dim.name as account_name, 
-  dim.sfdc_unique_id, 
-  acv.current_month_date as arr_month, 
-  acv.total_seats, 
-  acv.total_arr,
-  gcp.gcp_fees, l.llm_fees,
-  from `sfdc_current.dim_account_details` dim
-  LEFT JOIN current_month_acv acv on dim.name = acv.account_name
-  LEFT JOIN gcp on dim.sfdc_unique_id = gcp.salesforce_account_id AND acv.current_month_date = gcp.month
-  LEFT JOIN llm_fees l on dim.sfdc_unique_id = l.salesforce_account_id AND acv.current_month_date = l.month
-  where dim.customer_type = "(1) Enterprise Customer"
-  ORDER BY 1 asc
+  SELECT
+    dim.name AS account_name,
+    dim.sfdc_unique_id,
+    acv.current_month_date AS arr_month,
+    acv.total_seats,
+    acv.total_arr,
+    gcp.gcp_fees,
+    l.llm_fees
+  FROM `sfdc_current.dim_account_details` dim
+  LEFT JOIN current_month_acv acv
+    ON dim.name = acv.account_name
+  LEFT JOIN gcp
+    ON dim.sfdc_unique_id = gcp.salesforce_account_id AND acv.current_month_date = gcp.month
+  LEFT JOIN llm_fees l
+    ON dim.sfdc_unique_id = l.salesforce_account_id AND acv.current_month_date = l.month
+  WHERE dim.customer_type = "(1) Enterprise Customer"
+  ORDER BY 1 ASC
 
 dimensions:
   account_name: {}
