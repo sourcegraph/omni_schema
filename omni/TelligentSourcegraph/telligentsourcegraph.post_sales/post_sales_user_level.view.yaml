@@ -51,6 +51,7 @@ dimensions:
   batch_specs_published_all_time: {}
   mcp_tool_calls_past_30d: {}
   cody_events_60d: {}
+  currently_blocked_entitlement: {}
 
   salesforce_account_id:
     format: ID
