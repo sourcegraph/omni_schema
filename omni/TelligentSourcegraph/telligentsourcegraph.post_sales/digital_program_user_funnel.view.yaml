@@ -113,7 +113,7 @@ dimensions:
           )
         WHEN program_name LIKE '%Deep Search%'
           THEN DATE(first_ds_query_date)
-        WHEN program_name = 'Sourcegraph MCP Adoption'
+        WHEN program_name LIKE '%Sourcegraph MCP Adoption%'
           THEN DATE(first_mcp_date)
         WHEN program_name = 'Agentic Batch Changes'
           THEN DATE(first_abc_message_date)
