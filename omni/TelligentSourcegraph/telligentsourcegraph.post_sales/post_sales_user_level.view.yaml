@@ -52,6 +52,10 @@ dimensions:
   mcp_tool_calls_past_30d: {}
   cody_events_60d: {}
   currently_blocked_entitlement: {}
+  mcp_enabled_site_admin: {}
+  mcp_tools_disabled_configured_site_admin: {}
+  mcp_status_usage_proxy: {}
+  instance_mcp_users_90d: {}
 
   salesforce_account_id:
     format: ID
